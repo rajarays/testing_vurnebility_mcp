@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · MCP Quality Evaluator{% endblock %}
+{% block content %}
+<section class="hero-band">
+    <div>
+        <h1>Penilaian Kualitas MCP Server Open-Source</h1>
+        <p>Analisis statis untuk security, maintainability, dan documentation dengan Composite Quality Score 0-100.</p>
+    </div>
+    <form method="post" class="analyze-form">
+        <label for="repo_url">URL Repositori GitHub</label>
+        <div class="input-row">
+            <input id="repo_url" name="repo_url" type="url" placeholder="https://github.com/owner/repo" required>
+            <button type="submit">Analyze</button>
+        </div>
+        <label class="check-row"><input type="checkbox" name="force"> Analisis ulang meskipun cache masih aktif</label>
+        {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+    </form>
+</section>
+
+<section class="stats-grid">
+    <div class="stat"><span>{{ repos|length }}</span><small>Repo dianalisis</small></div>
+    <div class="stat"><span>{{ "%.1f"|format((repos|sum(attribute='composite_score') / repos|length) if repos else 0) }}</span><small>Rata-rata CQS</small></div>
+    <div class="stat"><span>{{ repos|selectattr('quality_label','equalto','Excellent')|list|length }}</span><small>Excellent</small></div>
+</section>
+
+<section>
+    <h2>Riwayat Analisis</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Repository</th>
+                    <th>Language</th>
+                    <th>Security</th>
+                    <th>Maintainability</th>
+                    <th>Documentation</th>
+                    <th>CQS</th>
+                    <th>Label</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for repo in repos %}
+                <tr>
+                    <td><a href="{{ url_for('main.repo_detail', repo_id=repo.id) }}">{{ repo.owner }}/{{ repo.repo_name }}</a></td>
+                    <td>{{ repo.primary_language or "-" }}</td>
+                    <td>{{ "%.1f"|format(repo.security_score) }}</td>
+                    <td>{{ "%.1f"|format(repo.maintainability_score) }}</td>
+                    <td>{{ "%.1f"|format(repo.documentation_score) }}</td>
+                    <td><strong>{{ "%.1f"|format(repo.composite_score) }}</strong></td>
+                    <td><span class="badge {{ repo.quality_label|lower }}">{{ repo.quality_label }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="empty">Belum ada repositori yang dianalisis.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

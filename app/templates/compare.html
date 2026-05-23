@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Comparison · MCP Quality Evaluator{% endblock %}
+{% block content %}
+<section>
+    <h1>Comparison</h1>
+    <form class="compare-form" method="get">
+        <select name="id" multiple size="6">
+            {% for repo in all_repos %}
+            <option value="{{ repo.id }}">{{ repo.owner }}/{{ repo.repo_name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Compare</button>
+    </form>
+</section>
+<section class="panel chart-panel">
+    <canvas id="barChart"></canvas>
+</section>
+<section class="table-wrap">
+    <table>
+        <thead><tr><th>Repo</th><th>Security</th><th>Maintainability</th><th>Documentation</th><th>CQS</th><th>Label</th></tr></thead>
+        <tbody>
+            {% for repo in repos %}
+            <tr>
+                <td>{{ repo.owner }}/{{ repo.repo_name }}</td>
+                <td>{{ "%.1f"|format(repo.security_score) }}</td>
+                <td>{{ "%.1f"|format(repo.maintainability_score) }}</td>
+                <td>{{ "%.1f"|format(repo.documentation_score) }}</td>
+                <td><strong>{{ "%.1f"|format(repo.composite_score) }}</strong></td>
+                <td><span class="badge {{ repo.quality_label|lower }}">{{ repo.quality_label }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+<script>
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: [{% for repo in repos %}'{{ repo.owner }}/{{ repo.repo_name }}',{% endfor %}],
+        datasets: [
+            { label: 'Security', data: [{% for repo in repos %}{{ repo.security_score }},{% endfor %}], backgroundColor: '#ef4444' },
+            { label: 'Maintainability', data: [{% for repo in repos %}{{ repo.maintainability_score }},{% endfor %}], backgroundColor: '#0f766e' },
+            { label: 'Documentation', data: [{% for repo in repos %}{{ repo.documentation_score }},{% endfor %}], backgroundColor: '#f59e0b' },
+            { label: 'CQS', data: [{% for repo in repos %}{{ repo.composite_score }},{% endfor %}], backgroundColor: '#2563eb' }
+        ]
+    },
+    options: { responsive: true, scales: { y: { min: 0, max: 100 } } }
+});
+</script>
+{% endblock %}

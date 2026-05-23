@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ repo.owner }}/{{ repo.repo_name }} · MCP Quality Evaluator{% endblock %}
+{% block content %}
+<section class="detail-header">
+    <div>
+        <h1>{{ repo.owner }}/{{ repo.repo_name }}</h1>
+        <a href="{{ repo.github_url }}" target="_blank" rel="noreferrer">{{ repo.github_url }}</a>
+        <p>{{ repo.primary_language or "-" }} · {{ repo.stars_count }} stars · {{ repo.contributor_count }} contributors</p>
+    </div>
+    <div class="score-block">
+        <span>{{ "%.1f"|format(repo.composite_score) }}</span>
+        <small class="badge {{ repo.quality_label|lower }}">{{ repo.quality_label }}</small>
+    </div>
+</section>
+
+<section class="split">
+    <div class="panel chart-panel">
+        <h2>Dimensi Kualitas</h2>
+        <canvas id="radarChart"></canvas>
+    </div>
+    <div class="panel">
+        <h2>Ringkasan</h2>
+        <div class="metric-row"><span>Security</span><strong>{{ "%.1f"|format(repo.security_score) }}</strong></div>
+        <div class="metric-row"><span>Maintainability</span><strong>{{ "%.1f"|format(repo.maintainability_score) }}</strong></div>
+        <div class="metric-row"><span>Documentation</span><strong>{{ "%.1f"|format(repo.documentation_score) }}</strong></div>
+        <div class="metric-row"><span>CI/CD</span><strong>{{ "Ada" if repo.has_ci else "Tidak" }}</strong></div>
+        <div class="metric-row"><span>License</span><strong>{{ repo.license_name or "Tidak ada" }}</strong></div>
+    </div>
+</section>
+
+<section class="cards-3">
+    <article class="panel"><h3>Security</h3><p>Temuan: {{ repo.security_issues|length }}</p><strong>{{ "%.1f"|format(repo.security_score) }}/100</strong></article>
+    <article class="panel"><h3>Maintainability</h3><p>Temuan: {{ repo.maintainability_issues|length }}</p><strong>{{ "%.1f"|format(repo.maintainability_score) }}/100</strong></article>
+    <article class="panel"><h3>Documentation</h3><p>Dinilai dari README, install guide, tool description, komentar, license, dan versioning.</p><strong>{{ "%.1f"|format(repo.documentation_score) }}/100</strong></article>
+</section>
+
+<section>
+    <h2>Isu Terdeteksi</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Severity</th><th>Type</th><th>File</th><th>Line</th><th>Description</th></tr></thead>
+            <tbody>
+            {% for issue in repo.security_issues %}
+                <tr><td>{{ issue.severity }}</td><td>{{ issue.issue_type }}</td><td>{{ issue.file_path }}</td><td>{{ issue.line_number or "-" }}</td><td>{{ issue.description }}</td></tr>
+            {% endfor %}
+            {% for issue in repo.maintainability_issues %}
+                <tr><td>MAJOR</td><td>{{ issue.issue_type }}</td><td>{{ issue.file_path }}</td><td>-</td><td>{{ issue.function_name or "" }} nilai {{ issue.metric_value or "" }} threshold {{ issue.threshold or "" }}</td></tr>
+            {% else %}
+                {% if not repo.security_issues %}<tr><td colspan="5" class="empty">Tidak ada isu tersimpan.</td></tr>{% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section>
+    <h2>Rekomendasi Prioritas</h2>
+    <ul class="recommendations">
+        {% if repo.security_score < 80 %}<li>Perbaiki temuan security critical terlebih dahulu, terutama credential exposure, TLS bypass, dan tool poisoning.</li>{% endif %}
+        {% if repo.maintainability_score < 80 %}<li>Turunkan kompleksitas fungsi, tambahkan type hint, dan aktifkan CI workflow.</li>{% endif %}
+        {% if repo.documentation_score < 80 %}<li>Lengkapi README dengan instalasi, konfigurasi environment variable, dan deskripsi parameter MCP tool.</li>{% endif %}
+        {% if repo.composite_score >= 80 %}<li>Repo sudah masuk kategori Excellent; pertahankan CI, update dependency, dan review security berkala.</li>{% endif %}
+    </ul>
+</section>
+
+<script>
+new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+        labels: ['Security', 'Maintainability', 'Documentation'],
+        datasets: [{
+            label: 'Score',
+            data: [{{ repo.security_score }}, {{ repo.maintainability_score }}, {{ repo.documentation_score }}],
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.18)'
+        }]
+    },
+    options: { scales: { r: { min: 0, max: 100 } } }
+});
+</script>
+{% endblock %}
